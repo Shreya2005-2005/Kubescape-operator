@@ -163,6 +163,12 @@ func (mainHandler *MainHandler) HandleWatchers(ctx context.Context) {
 		go watchHandler.ContainerProfileWatch(ctx, mainHandler.eventWorkerPool)
 	}
 
+	// Start SecurityExceptionWatchHandler — watches SecurityException/ClusterSecurityException
+	// CRDs and triggers debounced rescans on changes (GitOps-native workflow)
+	secExceptionQueue := watcher.NewCooldownQueue()
+	secExceptionWatcher := watcher.NewSecurityExceptionWatchHandler(mainHandler.k8sAPI, secExceptionQueue)
+	go secExceptionWatcher.Watch(ctx)
+
 	go operatorCommandsHandler.Start()
 	go commandWatchHandler.CommandWatch(ctx)
 }
